@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.2.1
+Date: 2026-12-10
+  Bugfixes:
+    - Fixed a startup error that prevented Factorio 2.1 from launching after a core icon used by Fluid Ingress and Fluid Egress moved, based on a report from VertexComplex on the Mod Portal.
+  Credits:
+    - Thanks to VertexComplex for reporting the startup error on the Mod Portal.
+
+---------------------------------------------------------------------------------------------------
 Version: 0.2.0
 Date: 2026-10-26
   Changes:

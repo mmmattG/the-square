@@ -1,5 +1,7 @@
 -- Managed Line items, recipes and Anchor entities, plus the Anchor slot machinery.
+local util = require("util")
 local definitions = require("lib.managed_line_definitions")
+local prototype_icons = require("lib.prototype_icons")
 
 local SUBGROUP_ORDER = {
   item_ingress = "b[item-ingress-anchor]",
@@ -8,9 +10,9 @@ local SUBGROUP_ORDER = {
   fluid_egress = "e[fluid-egress-anchor]"
 }
 
-local FLUID_LINE_ICONS = {
-  ingress = "__base__/graphics/icons/offshore-pump.png",
-  egress = "__base__/graphics/icons/pipe-to-ground.png"
+local FLUID_LINE_ITEMS = {
+  ingress = "offshore-pump",
+  egress = "pipe-to-ground"
 }
 
 local function is_tier_available(tier)
@@ -18,17 +20,21 @@ local function is_tier_available(tier)
 end
 
 local function build_anchor_frame_item()
+  local steel_plate = prototype_icons.require_prototype("item", "steel-plate")
+  local iron_gear = prototype_icons.require_prototype("item", "iron-gear-wheel")
+  local icons = {}
+
+  prototype_icons.append_layers(icons, steel_plate, {scale_multiplier = 0.75})
+  prototype_icons.append_layers(icons, iron_gear, {scale_multiplier = 0.28, shift = {-10, -10}})
+  prototype_icons.append_layers(icons, iron_gear, {scale_multiplier = 0.28, shift = {10, -10}})
+  prototype_icons.append_layers(icons, iron_gear, {scale_multiplier = 0.28, shift = {-10, 10}})
+  prototype_icons.append_layers(icons, iron_gear, {scale_multiplier = 0.28, shift = {10, 10}})
+
   return {
     type = "item",
     name = definitions.ANCHOR_FRAME_ITEM_NAME,
     localised_description = {"item-description.the-square-anchor-frame"},
-    icons = {
-      {icon = "__base__/graphics/icons/steel-plate.png", icon_size = 64, scale = 0.75},
-      {icon = "__base__/graphics/icons/iron-gear-wheel.png", icon_size = 64, scale = 0.28, shift = {-10, -10}},
-      {icon = "__base__/graphics/icons/iron-gear-wheel.png", icon_size = 64, scale = 0.28, shift = {10, -10}},
-      {icon = "__base__/graphics/icons/iron-gear-wheel.png", icon_size = 64, scale = 0.28, shift = {-10, 10}},
-      {icon = "__base__/graphics/icons/iron-gear-wheel.png", icon_size = 64, scale = 0.28, shift = {10, 10}}
-    },
+    icons = icons,
     subgroup = "intermediate-product",
     order = "z[the-square]-a[anchor-frame]",
     stack_size = 50
@@ -53,19 +59,27 @@ end
 -- Item lines show their underground belt with a tier-coloured square; fluid lines
 -- show their pump or pipe with the parametrise badge.
 local function build_line_icons(kind, flow, tier)
+  local icons = {}
+
   if kind == "fluid" then
-    return {
-      {icon = FLUID_LINE_ICONS[flow], icon_size = 64},
-      {icon = "__core__/graphics/icons/parametrise.png", icon_size = 64, scale = 0.35, shift = {8, 8}}
-    }
+    local source_item = prototype_icons.require_prototype("item", FLUID_LINE_ITEMS[flow])
+    prototype_icons.append_layers(icons, source_item)
+    icons[#icons + 1] = prototype_icons.utility_sprite_layer("parametrise", {
+      target_size = 64 * 0.35,
+      shift = {8, 8}
+    })
+    return icons
   end
 
-  local belt_item = data.raw.item[tier.underground_belt]
+  local belt_item = prototype_icons.require_prototype("item", tier.underground_belt)
+  prototype_icons.append_layers(icons, belt_item)
+  icons[#icons + 1] = prototype_icons.utility_sprite_layer("white_square", {
+    target_size = 20,
+    shift = {12, 12},
+    tint = tier.square_tint
+  })
 
-  return {
-    {icon = belt_item.icon, icon_size = belt_item.icon_size or 64},
-    {icon = "__core__/graphics/white-square.png", icon_size = 10, scale = 2, shift = {12, 12}, tint = tier.square_tint}
-  }
+  return icons
 end
 
 -- Players see Managed Lines as Ingress and Egress, named like Factorio's belts:
@@ -173,27 +187,28 @@ end
 -- fluid ingress is an offshore pump and fluid egress is a pipe-to-ground.
 local function get_anchor_source(kind, flow, tier)
   if kind == "item" then
-    return data.raw["underground-belt"][tier.underground_belt], data.raw.item[tier.underground_belt].icon
+    return prototype_icons.require_prototype("underground-belt", tier.underground_belt),
+      prototype_icons.require_prototype("item", tier.underground_belt)
   end
 
   if flow == "ingress" then
-    return data.raw["offshore-pump"]["offshore-pump"], FLUID_LINE_ICONS.ingress
+    return prototype_icons.require_prototype("offshore-pump", "offshore-pump"),
+      prototype_icons.require_prototype("item", FLUID_LINE_ITEMS.ingress)
   end
 
-  return data.raw["pipe-to-ground"]["pipe-to-ground"], FLUID_LINE_ICONS.egress
+  return prototype_icons.require_prototype("pipe-to-ground", "pipe-to-ground"),
+    prototype_icons.require_prototype("item", FLUID_LINE_ITEMS.egress)
 end
 
 local function build_anchor_entity(kind, flow, tier)
-  local source, icon = get_anchor_source(kind, flow, tier)
+  local source, icon_source = get_anchor_source(kind, flow, tier)
   local entity = table.deepcopy(source)
   local item_name = definitions.get_item_name(kind, flow, tier.key)
 
   entity.name = definitions.get_entity_name(kind, flow, tier.key)
   entity.localised_name = get_line_localised_name(kind, flow, tier)
   entity.localised_description = {"entity-description.the-square-" .. flow .. "-anchor"}
-  entity.icon = icon
-  entity.icon_size = 64
-  entity.icons = nil
+  prototype_icons.apply_icon(entity, icon_source)
   entity.minable = {mining_time = 0.1, result = item_name}
   entity.placeable_by = {item = item_name, count = 1}
   entity.next_upgrade = nil
@@ -205,11 +220,9 @@ end
 -- An invisible, selectable marker on every empty Anchor. Clicking it opens
 -- Anchor Slot Configuration.
 local function build_anchor_slot_proxy()
-  return {
+  local proxy = {
     type = "simple-entity-with-owner",
     name = definitions.SLOT_PROXY_NAME,
-    icon = "__base__/graphics/icons/info.png",
-    icon_size = 64,
     flags = {
       "not-on-map",
       "placeable-off-grid",
@@ -225,11 +238,10 @@ local function build_anchor_slot_proxy()
     max_health = 1,
     resistances = {{type = "electric", percent = 100}},
     render_layer = "object",
-    picture = {
-      filename = "__core__/graphics/empty.png",
-      size = 1
-    }
+    picture = util.empty_sprite()
   }
+
+  return prototype_icons.apply_icon(proxy, prototype_icons.require_prototype("virtual-signal", "signal-info"))
 end
 
 -- Clicks on Anchors piggyback on the vanilla build and open-gui controls.

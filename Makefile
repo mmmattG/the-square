@@ -8,7 +8,7 @@ ARTIFACT := build/$(MOD_NAME)_$(MOD_VERSION).zip
 DETECTED_FACTORIO_MODS_DIR := $(shell ./scripts/detect-factorio-mods-dir.sh)
 FACTORIO_MODS_DIR ?= $(DETECTED_FACTORIO_MODS_DIR)
 
-.PHONY: all build install test syntax-check unit-test playtest asset-gallery asset-gallery-test
+.PHONY: all build install test syntax-check unit-test verify playtest asset-gallery asset-gallery-test
 
 all: build install
 
@@ -36,6 +36,9 @@ install: build
 	@printf 'Installed %s to %s\n' "$(notdir $(ARTIFACT))" "$(FACTORIO_MODS_DIR)"
 
 test: unit-test
+
+verify: syntax-check unit-test
+	python3 scripts/verify-factorio.py
 
 syntax-check:
 	@if [ -z "$(LUAC)" ] && [ -z "$(LUA)" ]; then \

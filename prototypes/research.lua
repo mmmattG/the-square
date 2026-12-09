@@ -3,15 +3,14 @@ local definitions = require("lib.managed_line_definitions")
 local expansion_research = require("lib.expansion_research")
 local mod_settings = require("lib.mod_settings")
 local planet_catalog = require("lib.planet_catalog")
+local prototype_icons = require("lib.prototype_icons")
 
 local function build_square_expansion_technology(options)
-  return {
+  local technology = {
     type = "technology",
     name = options.name,
     localised_name = options.localised_name or {"technology-name.the-square-square-expansion"},
     localised_description = options.localised_description or {"technology-description.the-square-square-expansion"},
-    icon = options.icon or "__base__/graphics/icons/landfill.png",
-    icon_size = 64,
     order = options.order,
     upgrade = true,
     prerequisites = options.prerequisites,
@@ -29,6 +28,9 @@ local function build_square_expansion_technology(options)
       }
     }
   }
+
+  local icon_source = options.icon_source or prototype_icons.require_prototype("item", "landfill")
+  return prototype_icons.apply_icon(technology, icon_source)
 end
 
 -- Nauvis: forty finite levels, then one infinite technology. The costs assume the
@@ -72,10 +74,9 @@ local function build_planet_expansion_technology(planet_name)
   local planet = planet_catalog.get(planet_name)
   local science_pack = planet.expansion_research.science_pack
   -- Factorio 2.1 made science packs plain items, but mods can still define tool-type packs.
-  -- data.raw.tool is nil when no tool prototypes exist at all.
-  local tools = data.raw.tool or {}
+  local science_pack_prototype = prototype_icons.find_item_like(science_pack)
 
-  if not (data.raw.item[science_pack] or tools[science_pack]) then
+  if not science_pack_prototype then
     return nil
   end
 
@@ -88,7 +89,7 @@ local function build_planet_expansion_technology(planet_name)
     name = expansion_research.get_planet_technology_name(planet_name),
     localised_name = {"technology-name.the-square-planet-square-expansion", planet.label},
     localised_description = {"technology-description.the-square-planet-square-expansion", planet.label},
-    icon = planet.expansion_research.icon,
+    icon_source = science_pack_prototype,
     order = planet.expansion_research.order,
     -- Each Space Age science pack is unlocked by a technology of the same name.
     prerequisites = data.raw.technology[science_pack] and {science_pack} or nil,
@@ -98,12 +99,16 @@ local function build_planet_expansion_technology(planet_name)
   })
 end
 
-local function build_upgrade_icons(belt_icon)
-  return {
-    {icon = belt_icon, icon_size = 64, scale = 0.8, shift = {-8, 0}},
-    {icon = "__base__/graphics/icons/underground-belt.png", icon_size = 64, scale = 0.45, shift = {14, -12}},
-    {icon = "__base__/graphics/icons/underground-belt.png", icon_size = 64, scale = 0.45, shift = {14, 12}}
-  }
+local function build_upgrade_icons(belt_item_name)
+  local belt_item = prototype_icons.require_prototype("item", belt_item_name)
+  local underground_belt = prototype_icons.require_prototype("item", "underground-belt")
+  local icons = {}
+
+  prototype_icons.append_layers(icons, belt_item, {scale_multiplier = 0.8, shift = {-8, 0}})
+  prototype_icons.append_layers(icons, underground_belt, {scale_multiplier = 0.45, shift = {14, -12}})
+  prototype_icons.append_layers(icons, underground_belt, {scale_multiplier = 0.45, shift = {14, 12}})
+
+  return icons
 end
 
 local function build_upgrade_technology(upgrade, previous_upgrade)
@@ -118,7 +123,7 @@ local function build_upgrade_technology(upgrade, previous_upgrade)
     name = upgrade.name,
     localised_name = {"technology-name." .. upgrade.name},
     localised_description = {"technology-description." .. upgrade.name},
-    icons = build_upgrade_icons(upgrade.belt_icon),
+    icons = build_upgrade_icons(upgrade.belt_item),
     order = "c-b[" .. upgrade.name .. "]",
     prerequisites = {upgrade.prerequisite, previous_upgrade and previous_upgrade.name},
     unit = table.deepcopy(prerequisite.unit),

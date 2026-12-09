@@ -5,6 +5,8 @@ if not mods["space-age"] then
   return
 end
 
+local prototype_icons = require("lib.prototype_icons")
+
 local recipes = {
   {
     name = "the-square-biter-egg-bootstrap",
@@ -29,28 +31,29 @@ local recipes = {
 }
 
 for _, recipe in ipairs(recipes) do
-  data:extend({
-    {
-      type = "recipe",
-      name = recipe.name,
-      icon = "__space-age__/graphics/icons/" .. recipe.egg .. ".png",
-      -- Only the character has the built-in "hand-crafting" category, so machines cannot make eggs.
-      categories = {"hand-crafting"},
-      subgroup = "agriculture-processes",
-      order = recipe.order,
-      enabled = false,
-      auto_recycle = false,
-      allow_decomposition = false,
-      energy_required = recipe.energy_required,
-      ingredients = recipe.ingredients,
-      results = {
-        {type = "item", name = recipe.egg, amount = recipe.egg_count, reset_freshness_on_craft = true}
-      },
-      surface_conditions = {
-        {property = "pressure", min = recipe.pressure, max = recipe.pressure}
-      }
+  local egg_item = prototype_icons.require_prototype("item", recipe.egg)
+  local recipe_prototype = {
+    type = "recipe",
+    name = recipe.name,
+    -- Only the character has the built-in "hand-crafting" category, so machines cannot make eggs.
+    categories = {"hand-crafting"},
+    subgroup = "agriculture-processes",
+    order = recipe.order,
+    enabled = false,
+    auto_recycle = false,
+    allow_decomposition = false,
+    energy_required = recipe.energy_required,
+    ingredients = recipe.ingredients,
+    results = {
+      {type = "item", name = recipe.egg, amount = recipe.egg_count, reset_freshness_on_craft = true}
+    },
+    surface_conditions = {
+      {property = "pressure", min = recipe.pressure, max = recipe.pressure}
     }
-  })
+  }
+
+  prototype_icons.apply_icon(recipe_prototype, egg_item)
+  data:extend({recipe_prototype})
 
   local technology = data.raw.technology[recipe.unlock_technology]
   technology.effects = technology.effects or {}
