@@ -47,7 +47,6 @@ local planets = {
     starter_research = {"calcite-processing", "tungsten-carbide"},
     expansion_research = {
       science_pack = "metallurgic-science-pack",
-      icon = "__space-age__/graphics/icons/metallurgic-science-pack.png",
       order = "c-a[planet-square-expansion]-a[vulcanus]"
     }
   },
@@ -71,7 +70,6 @@ local planets = {
     },
     expansion_research = {
       science_pack = "electromagnetic-science-pack",
-      icon = "__space-age__/graphics/icons/electromagnetic-science-pack.png",
       order = "c-a[planet-square-expansion]-b[fulgora]"
     }
   },
@@ -100,7 +98,6 @@ local planets = {
     },
     expansion_research = {
       science_pack = "agricultural-science-pack",
-      icon = "__space-age__/graphics/icons/agricultural-science-pack.png",
       order = "c-a[planet-square-expansion]-c[gleba]"
     }
   },
@@ -119,7 +116,6 @@ local planets = {
     starter_research = {"lithium-processing"},
     expansion_research = {
       science_pack = "cryogenic-science-pack",
-      icon = "__space-age__/graphics/icons/cryogenic-science-pack.png",
       order = "c-a[planet-square-expansion]-d[aquilo]"
     }
   }

@@ -99,6 +99,30 @@ def discover_data_dir() -> Path | None:
     return None
 
 
+def factorio_env() -> dict[str, str]:
+    env = os.environ.copy()
+    # A shell outside the desktop session (e.g. SSH or T3 Code) has no display,
+    # which --dump-icon-sprites needs to initialize SDL/OpenGL. Borrow the active
+    # Linux Wayland/X11 display sockets the same way scripts/playtest-world.sh does.
+    if os.name == 'posix' and not env.get('WAYLAND_DISPLAY') and not env.get('DISPLAY'):
+        runtime_dir = Path(env.get('XDG_RUNTIME_DIR') or f'/run/user/{os.getuid()}')
+        if runtime_dir.is_dir():
+            for socket in sorted(runtime_dir.glob('wayland-[0-9]*')):
+                if socket.is_socket():
+                    env['XDG_RUNTIME_DIR'] = str(runtime_dir)
+                    env['WAYLAND_DISPLAY'] = socket.name
+                    break
+        x11_dir = Path('/tmp/.X11-unix')
+        if x11_dir.is_dir():
+            uid = os.getuid()
+            for socket in sorted(x11_dir.glob('X[0-9]*')):
+                suffix = socket.name[1:]
+                if suffix.isdigit() and socket.is_socket() and socket.stat().st_uid == uid:
+                    env['DISPLAY'] = f':{suffix}'
+                    break
+    return env
+
+
 def export_prototypes(binary: Path, data_dir: Path, mode: str, destination: Path):
     """Use an isolated mod/config directory; never touch a player's mods or saves."""
     artifact = subprocess.check_output(['sh', str(REPO / 'scripts/build-mod.sh')],
@@ -124,13 +148,14 @@ def export_prototypes(binary: Path, data_dir: Path, mode: str, destination: Path
         destination.mkdir(parents=True, exist_ok=True)
         # Exporting icons lets Factorio resolve layered/tinted icons accurately.
         # Neither invocation creates a world or uses game.take_screenshot.
+        env = factorio_env()
         for flag in ('--dump-data', '--dump-icon-sprites'):
             log = destination / (flag[2:] + '.log')
             print(f'Exporting {mode}: {flag}', flush=True)
             with log.open('w') as output:
                 result = subprocess.run([str(binary), flag, '--config', str(config),
                                          '--mod-directory', str(mods), '--disable-audio'],
-                                        cwd=work, stdout=output, stderr=subprocess.STDOUT)
+                                        cwd=work, env=env, stdout=output, stderr=subprocess.STDOUT)
             if result.returncode:
                 raise RuntimeError(f'Factorio export failed. See {log}')
         source = write_data / 'script-output'

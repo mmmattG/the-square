@@ -77,21 +77,21 @@ definitions.UPGRADE_TECHNOLOGIES = {
     name = definitions.DUAL_LANE_TECHNOLOGY_NAME,
     tier_level = 2,
     prerequisite = "logistics",
-    belt_icon = "__base__/graphics/icons/transport-belt.png"
+    belt_item = "transport-belt"
   },
   {
     name = "the-square-ingress-red",
     tier_level = 3,
     prerequisite = "logistics-2",
     unlocks_item_tier = "red",
-    belt_icon = "__base__/graphics/icons/fast-transport-belt.png"
+    belt_item = "fast-transport-belt"
   },
   {
     name = "the-square-ingress-blue",
     tier_level = 4,
     prerequisite = "logistics-3",
     unlocks_item_tier = "blue",
-    belt_icon = "__base__/graphics/icons/express-transport-belt.png"
+    belt_item = "express-transport-belt"
   },
   {
     name = "the-square-egress-turbo",
@@ -99,7 +99,7 @@ definitions.UPGRADE_TECHNOLOGIES = {
     prerequisite = "turbo-transport-belt",
     unlocks_item_tier = "turbo",
     space_age_only = true,
-    belt_icon = "__space-age__/graphics/icons/turbo-transport-belt.png"
+    belt_item = "turbo-transport-belt"
   }
 }
 
